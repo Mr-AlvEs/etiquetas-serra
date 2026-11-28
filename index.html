@@ -114,7 +114,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
   <div class="side">
     <div class="prevbox" id="pv"></div>
     <p id="pvInfo">Toca numa peça do plano para imprimir a etiqueta</p>
-    <button id="bRe" class="pri">Reimprimir esta peça</button>
+    <button id="bRe" class="pri">Imprimir esta peça</button>
   </div>
 </main>
 <div class="bar">
@@ -336,6 +336,7 @@ function labelHtml(u){
 function preview(){
   if(!cur){$('#pv').innerHTML='';$('#pvInfo').textContent='Toca numa peça do plano para imprimir a etiqueta';return}
   $('#pv').innerHTML=labelHtml(cur);
+  $('#bRe').textContent=done.has(cur.uid)?'Reimprimir esta peça':'Imprimir esta peça';
   $('#pvInfo').textContent=`${cur.ref} (${cur.k}/${cur.n}) · ${done.has(cur.uid)?'já etiquetada':'por etiquetar'} · etiqueta ${cfg.w} × ${cfg.h} mm`;
 }
 
