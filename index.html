@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Etiquetas · Serra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f2328">
+<link rel="icon" href="icon-192.png">
 <style>
 /* VOICE: oficina, direto, alvos grandes para mãos com pó
    IDEA: o plano de corte impresso pendurado na seccionadora, agora vivo: toca-se na peça e sai a etiqueta
@@ -95,6 +98,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
   <h1>Etiquetas <b>·</b> Serra</h1>
   <input id="proj" placeholder="Cliente / projeto" aria-label="Cliente ou projeto">
   <label class="btn pri">Abrir lista<input id="file" type="file" accept=".csv,.txt,.tsv,.xlsx,.xls,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+  <button id="bInst" hidden>Instalar app</button>
   <button id="bUsb" hidden>Ligar Zebra</button>
   <button id="bLst" hidden>Listas do PC</button>
   <button id="bMap">Colunas</button>
@@ -497,7 +501,24 @@ window.addEventListener('afterprint',()=>{$('#print').innerHTML=''});
 
 if(location.protocol.startsWith('http'))fetch('/ping').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok){srv=true;$('#bLst').hidden=false;fetch('/config').then(r=>r.json()).then(c=>{if(c.printer&&!cfg.printer){cfg.printer=c.printer;store.set('cfg',cfg)}}).catch(()=>{})}}).catch(()=>{});
 usbUi();if(cfg.mode==='usb')usbConnect(false);
+/* ---- App instalada: offline, instalar, receber listas partilhadas (WhatsApp/email) ---- */
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#bInst').hidden=false});
+window.addEventListener('appinstalled',()=>{$('#bInst').hidden=true;toast('App instalada')});
+$('#bInst').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('#bInst').hidden=true});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{$('#tapPrint').checked=store.get('tap',true)}catch(e){}
+$('#tapPrint').addEventListener('change',()=>store.set('tap',$('#tapPrint').checked));
+async function openShared(){
+  if(!new URLSearchParams(location.search).has('shared'))return false;
+  history.replaceState(null,'',location.pathname);
+  try{const c=await caches.open('etq-share');const k=new URL('shared-file',location.origin+location.pathname).href;const r=await c.match(k);
+    if(!r){toast('Não recebi a lista partilhada');return false}
+    await readBuf(decodeURIComponent(r.headers.get('x-name')||'lista.csv'),await r.arrayBuffer());await c.delete(k);return true}
+  catch(e){toast('Não consegui abrir a lista partilhada');return false}
+}
 load('Exemplo_Cozinha_Roupeiro.csv',parseCSV(SAMPLE));$('#proj').value='Exemplo (dados inventados)';preview();
+openShared();
 }
 </script>
 </body>
