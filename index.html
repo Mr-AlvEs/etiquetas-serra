@@ -114,8 +114,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
   <div class="side">
     <div class="prevbox" id="pv"></div>
     <p id="pvInfo">Toca numa peça do plano para imprimir a etiqueta</p>
-    <button id="bRe">Reimprimir esta peça</button>
-    <button id="bSheet" class="pri">Imprimir a placa toda</button>
+    <button id="bRe" class="pri">Reimprimir esta peça</button>
   </div>
 </main>
 <div class="bar">
@@ -489,7 +488,6 @@ document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'
 $('#vPlan').addEventListener('click',()=>{view='plan';render()});
 $('#vList').addEventListener('click',()=>{view='list';render()});
 $('#bRe').addEventListener('click',()=>cur&&doPrint([cur]));
-$('#bSheet').addEventListener('click',()=>{const s=sheets[si];if(s)doPrint(s.items.map(it=>it.u).filter(u=>!done.has(u.uid)))});
 $('#bUndo').addEventListener('click',()=>{if(cur&&done.has(cur.uid)){done.delete(cur.uid);store.set('done_'+fileKey,[...done]);render();toast(cur.ref+' desmarcada')}else toast('Seleciona uma peça já etiquetada')});
 $('#bMap').addEventListener('click',()=>head.length?openMap():toast('Abre primeiro uma lista'));
 $('#bCfg').addEventListener('click',openCfg);
