@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Etiquetas · Serra</title>
+<style>
+/* VOICE: oficina, direto, alvos grandes para mãos com pó
+   IDEA: o plano de corte impresso pendurado na seccionadora, agora vivo: toca-se na peça e sai a etiqueta
+   PICTURE: a placa 2850x2100 desenhada em grande com as peças; verde = já etiquetada
+   COLOUR/TYPE: grafite, cor de melamina, laranja de segurança; Barlow Semi Condensed + Inter
+   LAYOUT: barra de topo, navegação de placas, plano grande à esquerda, etiqueta à direita */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#131417);--card:light-dark(#fff,#1d1f23);--ink:light-dark(#1f2328,#ecedef);--mut:light-dark(#646a73,#9aa0a8);--line:light-dark(#dcdcd8,#30333a);--acc:#e8590c;--ok:#2f9e44;--sheet:light-dark(#d8d2c4,#4a463e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(3vw,12px);background:#1f2328;color:#fff}
+h1{margin:0 auto 0 0;font:700 26px "Barlow Semi Condensed",Inter,sans-serif}
+h1 b{color:var(--acc)}
+button,.btn{font:600 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:focus-visible,input:focus-visible,select:focus-visible,.pc:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+header button,header .btn{background:#2c3138;border-color:#3a4049;color:#fff}
+header .pri{background:var(--acc);border-color:var(--acc)}
+input,select{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+#proj{max-width:260px;background:#2c3138;color:#fff;border-color:#3a4049}
+.nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(3vw,12px)}
+.nav .t{margin-right:auto}
+.nav .t b{display:block;font:700 26px/1.1 "Barlow Semi Condensed",Inter,sans-serif}
+.nav .t span{color:var(--mut);font-size:14px}
+.nav button{min-width:56px;font-size:22px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;font-size:15px;min-width:0}
+.seg .on{background:var(--ink);color:var(--bg)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:16px;padding:0 max(3vw,12px) 100px;align-items:start}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.plan svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.pc{cursor:pointer}
+.pc rect{fill:light-dark(#fff,#2a2d33);stroke:var(--ink);stroke-width:4}
+.pc.done rect{fill:light-dark(#c9ecd2,#1f4a2b);stroke:var(--ok)}
+.pc.cur rect{stroke:var(--acc);stroke-width:12}
+.pc text{fill:var(--ink);font-family:"Barlow Semi Condensed",Inter,sans-serif;font-weight:700;pointer-events:none}
+.pc text.s{font-weight:500;fill:var(--mut)}
+.leg{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;color:var(--mut);font-size:14px}
+.leg i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:6px;border:2px solid var(--ink);background:var(--card)}
+.leg .d{background:#c9ecd2;border-color:var(--ok)}.leg .c{border-color:var(--acc)}
+.side{position:sticky;top:12px;display:grid;gap:10px}
+.prevbox{background:light-dark(#e6e5e1,#0e0f11);padding:14px;border-radius:12px;overflow:auto;display:grid;place-items:center;min-height:120px}
+.side p{margin:0;color:var(--mut);font-size:14px;text-align:center}
+.lbl{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;padding:2mm;display:flex;flex-direction:column;gap:.6mm}
+.prevbox .lbl{box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.l-top{display:flex;justify-content:space-between;gap:2mm;font-size:2.8mm;font-weight:700}
+.l-ref{font-size:5mm;font-weight:800;line-height:1.05}
+.l-txt{font-size:3mm;line-height:1.2}
+.l-dim{font-size:7.5mm;font-weight:800;line-height:1}
+.l-bot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:2mm}
+.l-bot svg{display:block}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}
+.row b{display:block}.row span{color:var(--mut);font-size:14px}
+.row .dm{font:700 20px "Barlow Semi Condensed",Inter,sans-serif;white-space:nowrap}
+.row .st{font-size:13px;color:var(--mut);white-space:nowrap}.row.done .st{color:var(--ok);font-weight:700}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px max(3vw,12px);background:var(--card);border-top:1px solid var(--line)}
+.bar .pg{margin-right:auto;flex:1 1 200px}
+.meter{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--ok);width:0}
+.bar small{color:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;width:min(660px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dl{padding:18px 20px;display:grid;gap:12px}
+.dl h2{margin:0;font:700 24px "Barlow Semi Condensed",Inter,sans-serif}
+.dl h3{margin:6px 0 0;font:700 18px "Barlow Semi Condensed",Inter,sans-serif}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.chk input{width:22px;min-height:0;height:22px;accent-color:var(--acc)}
+.dlf{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mut);margin:0}
+#bUsb.ok{background:var(--ok);border-color:var(--ok)}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:12px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+#toast.on{opacity:1}
+#print{display:none}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+@media(max-width:520px){h1{font-size:22px}.nav .t b{font-size:21px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media print{body>*:not(#print){display:none!important}#print{display:block}#print .lbl{break-after:page;page-break-after:always}body{background:#fff}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style id="pagesize"></style>
+</head>
+<body>
+<header>
+  <h1>Etiquetas <b>·</b> Serra</h1>
+  <input id="proj" placeholder="Cliente / projeto" aria-label="Cliente ou projeto">
+  <label class="btn pri">Abrir lista<input id="file" type="file" accept=".csv,.txt,.tsv,.xlsx,.xls,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+  <button id="bUsb" hidden>Ligar Zebra</button>
+  <button id="bLst" hidden>Listas do PC</button>
+  <button id="bMap">Colunas</button>
+  <button id="bCfg">Definições</button>
+</header>
+<div class="nav">
+  <div class="t"><b id="sTitle">—</b><span id="sSub"></span></div>
+  <div class="seg"><button id="vPlan" class="on">Plano</button><button id="vList">Lista</button></div>
+  <button id="prev" aria-label="Placa anterior">‹</button>
+  <button id="next" aria-label="Placa seguinte">›</button>
+</div>
+<main>
+  <div>
+    <div class="plan" id="plan"></div>
+    <div class="list" id="list" hidden></div>
+  </div>
+  <div class="side">
+    <div class="prevbox" id="pv"></div>
+    <p id="pvInfo">Toca numa peça do plano para imprimir a etiqueta</p>
+    <button id="bRe">Reimprimir esta peça</button>
+    <button id="bSheet" class="pri">Imprimir a placa toda</button>
+  </div>
+</main>
+<div class="bar">
+  <div class="pg"><small id="pgT"></small><div class="meter"><i id="pgM"></i></div></div>
+  <label class="chk"><input id="tapPrint" type="checkbox" checked> Imprimir ao tocar</label>
+  <button id="bUndo">Desmarcar</button>
+</div>
+
+<dialog id="dMap"><form class="dl" method="dialog">
+  <h2>Colunas da lista</h2>
+  <p class="note">Que coluna do ficheiro corresponde a cada campo. Fica guardado para a próxima lista.</p>
+  <div class="g2" id="mapF"></div>
+  <div class="dlf"><button value="ok" class="pri">Aplicar</button></div>
+</form></dialog>
+
+<dialog id="dLst"><form class="dl" method="dialog">
+  <h2>Listas no PC</h2>
+  <p class="note">Ficheiros na pasta Listas do PC da oficina. A mais recente aparece primeiro.</p>
+  <div class="list" id="lstF"></div>
+  <div class="dlf"><button value="x">Fechar</button></div>
+</form></dialog>
+
+<dialog id="dCfg"><form class="dl" method="dialog">
+  <h2>Definições</h2>
+  <h3>Impressora</h3>
+  <label>Como imprimir
+    <select id="cMode">
+      <option value="usb">Zebra ligada por cabo ao tablet (USB)</option>
+      <option value="pc">PC da oficina (servidor)</option>
+      <option value="net">Zebra na rede (envia ZPL pelo IP)</option>
+      <option value="sys">Pelo sistema (Zebra Print Service / AirPrint / driver)</option>
+      <option value="zpl">Só descarregar ficheiro .zpl</option>
+    </select></label>
+  <div class="g2">
+    <label>Impressora no PC<select id="cPrn"><option value="">—</option></select></label>
+    <label>IP da Zebra (só se for de rede)<input id="cIp" placeholder="192.168.1.50" inputmode="decimal"></label>
+    <label>Resolução<select id="cDpi"><option value="203">203 dpi</option><option value="300">300 dpi</option></select></label>
+    <label>Etiqueta largura (mm)<input id="cW" type="number" step="any" inputmode="numeric"></label>
+    <label>Etiqueta altura (mm)<input id="cH" type="number" step="any" inputmode="numeric"></label>
+  </div>
+  <div class="dlf" style="justify-content:flex-start;align-items:center"><button type="button" id="bUsb2">Ligar Zebra USB</button><span class="note" id="usbSt">—</span></div>
+  <label class="chk"><input id="cBar" type="checkbox"> Código de barras com a referência</label>
+  <h3>Placas e corte</h3>
+  <div class="g2">
+    <label>Placa comprimento (mm)<input id="cSW" type="number" step="any" inputmode="numeric"></label>
+    <label>Placa largura (mm)<input id="cSH" type="number" step="any" inputmode="numeric"></label>
+    <label>Refilo por lado (mm)<input id="cTrim" type="number" step="any" inputmode="decimal"></label>
+    <label>Espessura do disco (mm)<input id="cKerf" type="number" step="any" inputmode="decimal"></label>
+  </div>
+  <p class="note">Modo "PC da oficina": abre a app no iPad pelo endereço que aparece na janela do servidor no PC e escolhe a ZDesigner ZD220 em "Impressora no PC".</p>
+  <div class="dlf"><button type="button" id="bTest">Etiqueta de teste</button><button type="button" id="bReset">Apagar marcações</button><button value="ok" class="pri">Guardar</button></div>
+</form></dialog>
+
+<div id="toast"></div>
+<div id="print"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const store={get(k,d){try{const v=localStorage.getItem('etq_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('etq_'+k,JSON.stringify(v))}catch(e){}}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+
+const FIELDS=[
+ ['plano','Plano de corte',/plano|pattern|padrao|layout/],
+ ['cliente','Cliente / obra',/cliente|obra|projeto|project|job|encomenda|order/],
+ ['oc1','Orla C1',/orla.*c1|^c1$|edge.*(1|top)/],['oc2','Orla C2',/orla.*c2|^c2$|edge.*(2|bottom)/],
+ ['ol1','Orla L1',/orla.*l1|^l1$|edge.*(3|left)/],['ol2','Orla L2',/orla.*l2|^l2$|edge.*(4|right)/],
+ ['ref','Ref. peça',/^ref|referencia|codigo|^id$|part ?id|^cod/],
+ ['modulo','Módulo',/modulo|^mod\b|movel|cabinet|conjunto/],
+ ['desig','Designação',/design|descri|^nome|^name|^peca$|^part$/],
+ ['material','Material',/material|^mat\b|placa|board/],
+ ['esp','Espessura',/esp|thick/],
+ ['comp','Comprimento',/comp|length|^c$/],['larg','Largura',/larg|width|^l$|^w$/],
+ ['qtd','Quantidade',/^q|quant|qty|^n\.?$|^nº$/],
+ ['veio','Veio',/veio|grain|fio/],['obs','Observações',/obs|nota|note|cnc|coment/]
+];
+// Exemplo inventado: cozinha + roupeiro
+const SAMPLE=`Ref. peça;Módulo;Designação;Material;Espessura;Comprimento;Largura;Qtd;Veio;Orla C1;Orla C2;Orla L1;Orla L2;Obs.
+R1-ILH;R1;Ilharga roupeiro;Melamina Linho Cancun;16;2400;580;4;N;0.8 Linho;;;;Furação CNC
+R1-TETO;R1;Teto;Melamina Linho Cancun;16;868;580;2;N;0.8 Linho;;;;
+R1-BASE;R1;Base;Melamina Linho Cancun;16;868;580;2;N;0.8 Linho;;;;
+R1-PRAT;R1;Prateleira;Melamina Linho Cancun;16;866;560;6;N;0.8 Linho;;;;
+R1-DIV;R1;Divisória gaveteiro;Melamina Linho Cancun;16;700;560;2;N;0.8 Linho;;;;
+R1-GAV;R1;Frente gaveta interior;Melamina Linho Cancun;16;834;180;3;N;0.8 Linho;0.8 Linho;0.8 Linho;0.8 Linho;
+C1-ILH;C1;Ilharga balcão;Melamina Hidrófugo Cinza;16;720;560;8;N;0.8 Cinza;;;;Furação CNC
+C1-BASE;C1;Base balcão;Melamina Hidrófugo Cinza;16;568;560;4;N;0.8 Cinza;;;;
+C1-TRAV;C1;Travessa;Melamina Hidrófugo Cinza;16;568;100;8;N;;;;;
+C2-ILH;C2;Ilharga coluna;Melamina Hidrófugo Cinza;16;2100;560;2;N;0.8 Cinza;;;;Furação CNC
+C2-PRAT;C2;Prateleira coluna;Melamina Hidrófugo Cinza;16;568;540;4;N;0.8 Cinza;;;;
+C3-ILH;C3;Ilharga superior;Melamina Hidrófugo Cinza;16;700;330;6;N;0.8 Cinza;;;;
+C3-PRAT;C3;Prateleira superior;Melamina Hidrófugo Cinza;16;568;310;6;N;0.8 Cinza;;;;
+R1-PRT;R1;Porta roupeiro;MDF Carvalho;19;2396;447;4;S;1 Carvalho;1 Carvalho;1 Carvalho;1 Carvalho;Dobradiças CNC
+C1-PRT;C1;Porta balcão;MDF Carvalho;19;716;297;8;S;1 Carvalho;1 Carvalho;1 Carvalho;1 Carvalho;Dobradiças CNC
+C1-GAV;C1;Frente gaveta;MDF Carvalho;19;597;177;6;S;1 Carvalho;1 Carvalho;1 Carvalho;1 Carvalho;`;
+
+let cfg=Object.assign({mode:(navigator.usb&&window.isSecureContext)?'usb':'pc',ip:'',printer:'',dpi:203,w:100,h:50,bar:true,sw:2850,sh:2100,trim:10,kerf:4.4},store.get('cfg',{}));
+let map=store.get('map',{});
+let srv=false,head=[],rows=[],parts=[],units=[],sheets=[],over=[],si=0,cur=null,fileKey='exemplo',view='plan',done=new Set();
+
+function parseCSV(txt){
+  txt=txt.replace(/^﻿/,'');
+  const first=txt.split(/\r?\n/)[0]||'';
+  const d=[';','\t',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const out=[];let r=[],f='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c=='"'){if(txt[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==d){r.push(f);f=''}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&txt[i+1]=='\n')i++;r.push(f);out.push(r);r=[];f=''}
+    else f+=c}
+  if(f||r.length){r.push(f);out.push(r)}
+  return out.filter(x=>x.some(v=>String(v).trim()!==''));
+}
+function guess(){
+  const used=new Set(),m={};
+  for(const [k,,re] of FIELDS){
+    if(map[k]&&head.includes(map[k])&&!used.has(map[k])){m[k]=map[k];used.add(map[k]);continue}
+    const h=head.find(h=>!used.has(h)&&re.test(norm(h)));
+    if(h){m[k]=h;used.add(h)}
+  }
+  map=m;
+}
+const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isNaN(n)?0:Math.round(n*10)/10};
+
+/* Otimizador de guilhotina por faixas: primeiro corte ao longo do comprimento da placa (faixas), depois cortes transversais */
+function optimize(){
+  const UL=cfg.sw-2*cfg.trim,UH=cfg.sh-2*cfg.trim,k=cfg.kerf;
+  const byMat=new Map();
+  units.forEach(u=>{const key=u.material+'|'+u.esp;if(!byMat.has(key))byMat.set(key,[]);byMat.get(key).push(u)});
+  sheets=[];over=[];
+  for(const [key,us] of byMat){
+    const its=us.map(u=>{let l=u.comp,w=u.larg,rot=false;
+      if(!u.veio&&w>l){[l,w]=[w,l];rot=true}
+      if(l>UL&&!u.veio&&w<=UL&&l<=UH){[l,w]=[w,l];rot=!rot}
+      return {u,l,w,rot}}).sort((a,b)=>b.w-a.w||b.l-a.l);
+    const ss=[];
+    for(const it of its){
+      if(it.l>UL||it.w>UH){over.push(it.u);continue}
+      let ok=false;
+      for(const s of ss){for(const st of s.strips){
+        const tries=[[it.l,it.w,it.rot]];if(!it.u.veio)tries.push([it.w,it.l,!it.rot]);
+        for(const [l,w,rot] of tries){if(w<=st.h&&st.used+l<=UL){s.items.push({u:it.u,x:cfg.trim+st.used,y:st.y,w:l,h:w,rot});st.used+=l+k;ok=true;break}}
+        if(ok)break}if(ok)break}
+      if(!ok){let s=ss.find(s=>s.usedH+it.w<=UH);
+        if(!s){s={key,mat:it.u.material,esp:it.u.esp,strips:[],items:[],usedH:0};ss.push(s)}
+        const st={y:cfg.trim+s.usedH,h:it.w,used:0};s.strips.push(st);s.usedH+=it.w+k;
+        s.items.push({u:it.u,x:cfg.trim,y:st.y,w:it.l,h:it.w,rot:it.rot});st.used=it.l+k}
+    }
+    sheets.push(...ss);
+  }
+  sheets.forEach((s,i)=>{s.n=i+1;s.items.forEach(it=>it.u.sheet=i+1);const a=s.items.reduce((t,it)=>t+it.w*it.h,0);s.use=Math.round(a/(cfg.sw*cfg.sh)*100)});
+}
+function build(){
+  const ix=k=>map[k]?head.indexOf(map[k]):-1;
+  const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]??'').trim()};
+  parts=rows.map((r,i)=>({i,ref:g(r,'ref')||('P'+(i+1)),modulo:g(r,'modulo'),desig:g(r,'desig'),material:g(r,'material')||'Sem material',esp:num(g(r,'esp')),comp:num(g(r,'comp')),larg:num(g(r,'larg')),qtd:Math.max(1,parseInt(g(r,'qtd'))||1),veio:/^(s|sim|y|yes|1)/i.test(g(r,'veio')),oc1:g(r,'oc1'),oc2:g(r,'oc2'),ol1:g(r,'ol1'),ol2:g(r,'ol2'),obs:g(r,'obs'),cliente:g(r,'cliente')})).filter(p=>p.comp&&p.larg);
+  units=[];parts.forEach(p=>{for(let k=1;k<=p.qtd;k++)units.push({...p,k,n:p.qtd,uid:p.ref+'#'+p.i+'_'+k})});
+  optimize();
+  done=new Set(store.get('done_'+fileKey,[]));si=0;cur=sheets[0]?.items[0]?.u||null;render();
+  if(over.length)toast(over.length+' peça(s) maiores que a placa ficaram de fora');
+}
+function load(name,table){
+  head=(table[0]||[]).map(h=>String(h).trim());rows=table.slice(1);
+  fileKey=name;$('#proj').value=name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+  guess();store.set('map',map);
+  if(!map.comp||!map.larg){openMap();return}
+  build();toast(units.length+' peças em '+sheets.length+' placas');
+}
+
+function planSvg(s){
+  const W=cfg.sw,H=cfg.sh;
+  return `<svg viewBox="-20 -20 ${W+40} ${H+40}" role="img" aria-label="Placa ${s.n}">
+   <rect x="0" y="0" width="${W}" height="${H}" fill="var(--sheet)" rx="6"/>
+   ${s.items.map((it,j)=>{const u=it.u,fs=Math.max(34,Math.min(110,it.h*.2,it.w*.13));
+     const cls='pc'+(done.has(u.uid)?' done':'')+(cur&&cur.uid===u.uid?' cur':'');
+     const big=it.h>fs*2.6;
+     return `<g class="${cls}" data-u="${esc(u.uid)}" tabindex="0" role="button" aria-label="${esc(u.ref)} ${u.comp} por ${u.larg}">
+      <rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="4"/>
+      <text x="${it.x+it.w/2}" y="${it.y+it.h/2+(big?-fs*.35:fs*.35)}" font-size="${fs}" text-anchor="middle">${esc(u.ref)}</text>
+      ${big?`<text class="s" x="${it.x+it.w/2}" y="${it.y+it.h/2+fs*.95}" font-size="${fs*.8}" text-anchor="middle">${u.comp} × ${u.larg}${u.n>1?'  ('+u.k+'/'+u.n+')':''}</text>`:''}
+      ${done.has(u.uid)?`<text x="${it.x+it.w-fs*.5}" y="${it.y+fs*1.05}" font-size="${fs}" text-anchor="end" style="fill:var(--ok)">✓</text>`:''}</g>`}).join('')}
+  </svg><div class="leg"><span><i></i>Por etiquetar</span><span><i class="d"></i>Etiquetada</span><span><i class="c"></i>Selecionada</span><span>Aproveitamento ${s.use}% · ${s.items.length} peças</span></div>`;
+}
+function render(){
+  const s=sheets[si];
+  $('#sTitle').textContent=s?`Placa ${s.n} de ${sheets.length}`:'Sem peças';
+  $('#sSub').textContent=s?`${s.mat}${s.esp?' · '+s.esp+' mm':''} · ${cfg.sw} × ${cfg.sh} · ${s.items.filter(it=>done.has(it.u.uid)).length}/${s.items.length} etiquetadas`:'Abre uma lista de corte';
+  $('#plan').hidden=view!=='plan';$('#list').hidden=view!=='list';
+  $('#vPlan').classList.toggle('on',view==='plan');$('#vList').classList.toggle('on',view==='list');
+  if(view==='plan')$('#plan').innerHTML=s?planSvg(s):'<p class="note" style="padding:30px;text-align:center">Abre a lista de corte (CSV ou Excel).</p>';
+  else $('#list').innerHTML=(s?s.items:[]).map(it=>{const u=it.u;return `<div class="row${done.has(u.uid)?' done':''}" data-u="${esc(u.uid)}"><div><b>${esc(u.ref)}${u.n>1?' ('+u.k+'/'+u.n+')':''}</b><span>${esc([u.desig,u.modulo].filter(Boolean).join(' · '))}</span></div><div class="dm">${u.comp} × ${u.larg}</div><div class="st">${done.has(u.uid)?'Etiquetada':'Por etiquetar'}</div></div>`}).join('');
+  const t=units.length,d=units.filter(u=>done.has(u.uid)).length;
+  $('#pgT').textContent=`${d} de ${t} etiquetas · ${sheets.length} placas${over.length?' · '+over.length+' fora (maiores que a placa)':''}`;
+  $('#pgM').style.width=(t?d/t*100:0)+'%';
+  $('#prev').disabled=si<=0;$('#next').disabled=si>=sheets.length-1;
+  preview();
+}
+function edgeSvg(p,s){
+  const a=p.comp&&p.larg?Math.max(.35,Math.min(1,p.larg/p.comp)):.6,w=s*.9,h=s*.9*a,x=(s-w)/2,y=(s-h)/2,t=Math.max(2,s*.07);
+  const e=(on,x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${on?t:1}"/>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">${e(p.oc1,x,y,x+w,y)}${e(p.oc2,x,y+h,x+w,y+h)}${e(p.ol1,x,y,x,y+h)}${e(p.ol2,x+w,y,x+w,y+h)}${p.veio?`<line x1="${x+w*.2}" y1="${y+h/2}" x2="${x+w*.8}" y2="${y+h/2}" stroke="#000" stroke-dasharray="3 2"/>`:''}</svg>`;
+}
+const edgeTxt=p=>[...new Set([p.oc1,p.oc2,p.ol1,p.ol2].filter(Boolean))].join(' / ');
+function labelHtml(u){
+  const proj=u.cliente||$('#proj').value;let bc='';
+  if(cfg.bar&&window.JsBarcode){try{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');JsBarcode(s,u.ref,{format:'CODE128',width:1.2,height:26,displayValue:false,margin:0});bc=s.outerHTML}catch(e){}}
+  const px=Math.round(Math.min(cfg.w,cfg.h)*.32*3.78);
+  return `<div class="lbl" style="width:${cfg.w}mm;height:${cfg.h}mm">
+   <div class="l-top"><span>${esc(proj)}</span><span>${u.sheet?'Placa '+u.sheet+' · ':''}${u.k}/${u.n}</span></div>
+   <div class="l-ref">${esc(u.ref)}</div>
+   <div class="l-txt">${esc([u.desig,u.modulo].filter(Boolean).join(' · '))}</div>
+   <div class="l-txt">${esc(u.material)}${u.esp?' · '+u.esp+' mm':''}${u.veio?' · VEIO':''}</div>
+   ${edgeTxt(u)?`<div class="l-txt">Orla: ${esc(edgeTxt(u))}</div>`:''}
+   <div class="l-bot"><div style="display:grid;gap:1mm"><div class="l-dim">${u.comp} × ${u.larg}</div>${u.obs?`<div class="l-txt">${esc(u.obs)}</div>`:''}${bc}</div>${edgeSvg(u,px)}</div></div>`;
+}
+function preview(){
+  if(!cur){$('#pv').innerHTML='';$('#pvInfo').textContent='Toca numa peça do plano para imprimir a etiqueta';return}
+  $('#pv').innerHTML=labelHtml(cur);
+  $('#pvInfo').textContent=`${cur.ref} (${cur.k}/${cur.n}) · ${done.has(cur.uid)?'já etiquetada':'por etiquetar'} · etiqueta ${cfg.w} × ${cfg.h} mm`;
+}
+
+const zt=s=>String(s??'').replace(/[\^~\\]/g,' ');
+function zplFor(u){
+  const d=cfg.dpi/25.4,D=v=>Math.round(v*d),W=cfg.w,H=cfg.h,m=2,tw=W-2*m;
+  const box=Math.min(W,H)*.32,bx=W-m-box,by=H-m-box;
+  const f=(x,y,hm,txt,w=tw,lines=1,al='L')=>`^FO${D(x)},${D(y)}^A0N,${D(hm)},${D(hm*.9)}^FB${D(w)},${lines},0,${al}^FD${zt(txt)}^FS`;
+  let z=`^XA^CI28^PW${D(W)}^LL${D(H)}^LH0,0`,y=m;
+  z+=f(m,y,2.8,u.cliente||$('#proj').value,tw*.62)+f(m,y,2.8,(u.sheet?'Placa '+u.sheet+'  ':'')+u.k+'/'+u.n,tw,1,'R');y+=3.6;
+  z+=f(m,y,5,u.ref);y+=5.6;
+  z+=f(m,y,3,[u.desig,u.modulo].filter(Boolean).join(' - '));y+=3.6;
+  z+=f(m,y,3,u.material+(u.esp?' - '+u.esp+' mm':'')+(u.veio?' - VEIO':''));y+=3.6;
+  if(edgeTxt(u)){z+=f(m,y,3,'Orla: '+edgeTxt(u));y+=3.6}
+  const lw=bx-m-2,yd=Math.max(y+.5,by-1);
+  z+=f(m,yd,7.5,`${u.comp} x ${u.larg}`,lw);let yb=yd+8.5;
+  if(u.obs){z+=f(m,yb,2.6,u.obs,lw,2);yb+=5.8}
+  if(cfg.bar&&yb+8<=H-m)z+=`^FO${D(m)},${D(H-m-8)}^BY2^BCN,${D(8)},N,N,N^FD${zt(u.ref)}^FS`;
+  const a=Math.max(.35,Math.min(1,u.larg/u.comp)),rw=box*.9,rh=rw*a,rx=bx+(box-rw)/2,ry=by+(box-rh)/2,t=Math.max(3,D(box*.07));
+  z+=`^FO${D(rx)},${D(ry)}^GB${D(rw)},${D(rh)},1^FS`;
+  if(u.oc1)z+=`^FO${D(rx)},${D(ry)}^GB${D(rw)},${t},${t}^FS`;
+  if(u.oc2)z+=`^FO${D(rx)},${D(ry+rh)-t}^GB${D(rw)},${t},${t}^FS`;
+  if(u.ol1)z+=`^FO${D(rx)},${D(ry)}^GB${t},${D(rh)},${t}^FS`;
+  if(u.ol2)z+=`^FO${D(rx+rw)-t},${D(ry)}^GB${t},${D(rh)},${t}^FS`;
+  return z+'^XZ\n';
+}
+async function doPrint(us,mark=true){
+  if(!us.length){toast('Nada para imprimir');return}
+  if(cfg.mode==='sys'){
+    $('#pagesize').textContent=`@page{size:${cfg.w}mm ${cfg.h}mm;margin:0}`;
+    $('#print').innerHTML=us.map(labelHtml).join('');
+    try{window.print()}catch(e){toast('Este navegador não deixa imprimir aqui');return}
+  }else{
+    const zpl=us.map(zplFor).join('');
+    if(cfg.mode==='usb'){
+      try{await usbSend(zpl);toast(us.length>1?us.length+' etiquetas impressas':'Etiqueta '+us[0].ref+' impressa')}
+      catch(e){toast(e.message);return}
+    }
+    else if(cfg.mode==='pc'){
+      if(!srv){toast('Abre a app pelo endereço do PC da oficina');return}
+      try{const r=await fetch('/print',{method:'POST',body:zpl});const m=await r.text();if(!r.ok){toast(m);return}toast(us.length>1?us.length+' etiquetas impressas':'Etiqueta '+us[0].ref+' impressa')}
+      catch(e){toast('Sem ligação ao PC da oficina');return}
+    }
+    else if(cfg.mode==='zpl')dl(zpl);
+    else{
+      if(!cfg.ip){toast('Falta o IP da Zebra nas Definições');openCfg();return}
+      try{await fetch('http://'+cfg.ip+'/pstprnt',{method:'POST',mode:'no-cors',body:zpl});toast(us.length>1?us.length+' etiquetas enviadas':'Etiqueta '+us[0].ref+' enviada')}
+      catch(e){toast('Não chegou à Zebra. Verifica o IP e a rede');return}
+    }
+  }
+  if(mark){us.forEach(u=>done.add(u.uid));store.set('done_'+fileKey,[...done])}
+  render();
+}
+function dl(txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=(fileKey.replace(/\.[^.]+$/,'')||'etiquetas')+'.zpl';document.body.appendChild(a);a.click();a.remove()}
+
+function openMap(){
+  $('#mapF').innerHTML=FIELDS.map(([k,l])=>`<label>${l}<select data-k="${k}"><option value="">—</option>${head.map(h=>`<option${map[k]===h?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('');
+  $('#dMap').showModal();
+}
+$('#dMap').addEventListener('close',()=>{
+  if($('#dMap').returnValue!=='ok')return;
+  map={};$('#mapF').querySelectorAll('select').forEach(s=>{if(s.value)map[s.dataset.k]=s.value});
+  store.set('map',map);
+  if(!map.comp||!map.larg){toast('Escolhe pelo menos Comprimento e Largura');return}
+  build();
+});
+async function openCfg(){if(srv){try{const ps=await (await fetch('/printers')).json();$('#cPrn').innerHTML='<option value="">—</option>'+ps.map(n=>`<option${n===cfg.printer?' selected':''}>${esc(n)}</option>`).join('')}catch(e){}}usbUi();const v={cMode:cfg.mode,cIp:cfg.ip,cDpi:cfg.dpi,cW:cfg.w,cH:cfg.h,cSW:cfg.sw,cSH:cfg.sh,cTrim:cfg.trim,cKerf:cfg.kerf};for(const k in v)$('#'+k).value=v[k];$('#cBar').checked=cfg.bar;$('#dCfg').showModal()}
+function readCfg(){const n=(id,d)=>+$('#'+id).value||d;const old=[cfg.sw,cfg.sh,cfg.trim,cfg.kerf].join();
+  cfg={mode:$('#cMode').value,printer:$('#cPrn').value,ip:$('#cIp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*/,''),dpi:+$('#cDpi').value,w:n('cW',100),h:n('cH',62),bar:$('#cBar').checked,sw:n('cSW',2850),sh:n('cSH',2100),trim:+$('#cTrim').value||0,kerf:+$('#cKerf').value||0};
+  store.set('cfg',cfg);return old!==[cfg.sw,cfg.sh,cfg.trim,cfg.kerf].join()}
+$('#dCfg').addEventListener('close',()=>{if($('#dCfg').returnValue==='ok'){const ch=readCfg();usbUi();saveSrv();if(ch&&units.length){optimize();si=0}render()}});
+function saveSrv(){if(srv)return fetch('/config',{method:'POST',body:JSON.stringify({printer:cfg.printer,ip:cfg.ip})}).catch(()=>{})}
+$('#bTest').addEventListener('click',async()=>{readCfg();await saveSrv();doPrint([{uid:'t',ref:'TESTE-01',desig:'Etiqueta de teste',modulo:'M0',material:'Melamina',esp:16,comp:1000,larg:500,k:1,n:1,oc1:'0.8',oc2:'',ol1:'0.8',ol2:'',obs:'Se saiu direito, está tudo bem',cliente:''}],false)});
+$('#bReset').addEventListener('click',()=>{done.clear();store.set('done_'+fileKey,[]);render();toast('Marcações apagadas')});
+
+$('#file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  await readBuf(f.name,await f.arrayBuffer());e.target.value='';
+});
+async function readBuf(name,buf){
+  try{
+    if(/\.xlsx?$/i.test(name)){
+      if(!window.XLSX){toast('Para Excel é preciso internet. Exporta em CSV.');return}
+      const wb=XLSX.read(buf);load(name,XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));
+    }else{
+      let t=new TextDecoder('utf-8').decode(buf);
+      if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(buf);
+      load(name,parseCSV(t));
+    }
+  }catch(err){toast('Não consegui ler o ficheiro')}
+}
+async function openLst(){
+  try{const ls=await (await fetch('/listas')).json();
+    $('#lstF').innerHTML=ls.length?ls.map(x=>`<div class="row" data-f="${esc(x.name)}"><div><b>${esc(x.name)}</b><span>${esc(x.data)}</span></div><div></div><div class="st">Abrir</div></div>`).join(''):'<p class="note" style="padding:16px">A pasta Listas no PC está vazia.</p>';
+    $('#dLst').showModal()}catch(e){toast('Sem ligação ao PC da oficina')}
+}
+$('#bLst').addEventListener('click',openLst);
+$('#lstF').addEventListener('click',async e=>{const r=e.target.closest('[data-f]');if(!r)return;$('#dLst').close();
+  try{const res=await fetch('/listas/'+encodeURIComponent(r.dataset.f));if(!res.ok)throw 0;await readBuf(r.dataset.f,await res.arrayBuffer())}catch(err){toast('Não consegui abrir a lista')}});
+
+/* ---- Impressão direta por USB (WebUSB, Chrome Android/PC) ---- */
+let usbDev=null,usbEp=null;
+const hasUsb=!!(navigator.usb&&window.isSecureContext);
+async function usbOpen(d){
+  if(!d.opened)await d.open();
+  if(d.configuration===null)await d.selectConfiguration(1);
+  let pick=null;
+  for(const itf of d.configuration.interfaces){
+    for(const alt of itf.alternates){
+      const ep=alt.endpoints.find(e=>e.direction==='out'&&e.type==='bulk');
+      if(ep&&(!pick||alt.interfaceClass===7))pick={n:itf.interfaceNumber,ep:ep.endpointNumber};
+    }
+  }
+  if(!pick)throw new Error('Sem saída USB na impressora');
+  try{await d.claimInterface(pick.n)}catch(e){}
+  usbDev=d;usbEp=pick.ep;usbUi();return true;
+}
+async function usbConnect(ask){
+  if(!hasUsb){if(ask)toast('Este browser não permite USB. Usa o Chrome e o endereço https.');return false}
+  try{
+    if(usbDev&&usbDev.opened)return true;
+    const ds=await navigator.usb.getDevices();
+    let d=ds.find(x=>x.vendorId===0x0A5F)||ds[0];
+    if(!d&&ask)d=await navigator.usb.requestDevice({filters:[{vendorId:0x0A5F}]});
+    if(!d)return false;
+    await usbOpen(d);toast('Zebra ligada');return true;
+  }catch(e){usbDev=null;usbUi();if(ask)toast(e.name==='NotFoundError'?'Nenhuma Zebra escolhida':'Não liguei à Zebra: '+e.message);return false}
+}
+async function usbSend(txt){
+  if(!(usbDev&&usbDev.opened)&&!(await usbConnect(true)))throw new Error('Zebra não ligada');
+  const b=new TextEncoder().encode(txt);
+  for(let i=0;i<b.length;i+=16384){const r=await usbDev.transferOut(usbEp,b.slice(i,i+16384));if(r.status!=='ok')throw new Error('Falha USB: '+r.status)}
+}
+function usbUi(){const ok=!!(usbDev&&usbDev.opened);const b=$('#bUsb');b.hidden=cfg.mode!=='usb';b.classList.toggle('ok',ok);b.textContent=ok?'Zebra ligada':'Ligar Zebra';$('#usbSt').textContent=ok?('Ligada: '+(usbDev.productName||'Zebra')):(hasUsb?'Não ligada':'USB indisponível neste browser')}
+if(hasUsb){
+  navigator.usb.addEventListener('disconnect',e=>{if(e.device===usbDev){usbDev=null;usbUi();toast('Zebra desligada do cabo')}});
+  navigator.usb.addEventListener('connect',()=>usbConnect(false));
+}
+$('#bUsb').addEventListener('click',()=>usbConnect(true));
+$('#bUsb2').addEventListener('click',()=>usbConnect(true));
+const findU=id=>units.find(u=>u.uid===id);
+function tap(id){const u=findU(id);if(!u)return;cur=u;
+  if($('#tapPrint').checked&&!done.has(u.uid))doPrint([u]);else render()}
+$('#plan').addEventListener('click',e=>{const g=e.target.closest('[data-u]');if(g)tap(g.dataset.u)});
+$('#plan').addEventListener('keydown',e=>{const g=e.target.closest('[data-u]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(g.dataset.u)}});
+$('#list').addEventListener('click',e=>{const r=e.target.closest('[data-u]');if(r)tap(r.dataset.u)});
+$('#prev').addEventListener('click',()=>{if(si>0){si--;render()}});
+$('#next').addEventListener('click',()=>{if(si<sheets.length-1){si++;render()}});
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.matches('input,select'))return;if(e.key==='ArrowLeft')$('#prev').click();if(e.key==='ArrowRight')$('#next').click()});
+$('#vPlan').addEventListener('click',()=>{view='plan';render()});
+$('#vList').addEventListener('click',()=>{view='list';render()});
+$('#bRe').addEventListener('click',()=>cur&&doPrint([cur]));
+$('#bSheet').addEventListener('click',()=>{const s=sheets[si];if(s)doPrint(s.items.map(it=>it.u).filter(u=>!done.has(u.uid)))});
+$('#bUndo').addEventListener('click',()=>{if(cur&&done.has(cur.uid)){done.delete(cur.uid);store.set('done_'+fileKey,[...done]);render();toast(cur.ref+' desmarcada')}else toast('Seleciona uma peça já etiquetada')});
+$('#bMap').addEventListener('click',()=>head.length?openMap():toast('Abre primeiro uma lista'));
+$('#bCfg').addEventListener('click',openCfg);
+$('#proj').addEventListener('input',preview);
+window.addEventListener('afterprint',()=>{$('#print').innerHTML=''});
+
+if(location.protocol.startsWith('http'))fetch('/ping').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok){srv=true;$('#bLst').hidden=false;fetch('/config').then(r=>r.json()).then(c=>{if(c.printer&&!cfg.printer){cfg.printer=c.printer;store.set('cfg',cfg)}}).catch(()=>{})}}).catch(()=>{});
+usbUi();if(cfg.mode==='usb')usbConnect(false);
+load('Exemplo_Cozinha_Roupeiro.csv',parseCSV(SAMPLE));$('#proj').value='Exemplo (dados inventados)';preview();
+}
+</script>
+</body>
+</html>
