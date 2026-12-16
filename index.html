@@ -182,7 +182,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
-const store={get(k,d){try{const v=localStorage.getItem('etq_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('etq_'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('etq_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('etq_'+k,JSON.stringify(v));return true}catch(e){if(!store.warned||Date.now()-store.warned>15000){store.warned=Date.now();setTimeout(()=>toast('Sem espaço para guardar no tablet: as marcações podem não ficar guardadas'),0)}return false}}};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
 
 const FIELDS=[
@@ -220,7 +220,7 @@ C1-GAV;C1;Frente gaveta;MDF Carvalho;19;597;177;6;S;1 Carvalho;1 Carvalho;1 Carv
 
 let cfg=Object.assign({mode:(navigator.usb&&window.isSecureContext)?'usb':'pc',ip:'',printer:'',dpi:203,w:100,h:50,bar:true,sw:2850,sh:2100,trim:10,kerf:4.4},store.get('cfg',{}));
 let map=store.get('map',{});
-let srv=false,head=[],rows=[],parts=[],units=[],sheets=[],over=[],si=0,cur=null,fileKey='exemplo',view='plan',done=new Set();
+let srv=false,head=[],rows=[],parts=[],units=[],sheets=[],over=[],si=0,cur=null,fileKey='exemplo',view='plan',done=new Set(),isExample=false,printing=false;
 
 function parseCSV(txt){
   txt=txt.replace(/^﻿/,'');
@@ -274,6 +274,14 @@ function optimize(){
   }
   sheets.forEach((s,i)=>{s.n=i+1;s.items.forEach(it=>it.u.sheet=i+1);const a=s.items.reduce((t,it)=>t+it.w*it.h,0);s.use=Math.round(a/(cfg.sw*cfg.sh)*100)});
 }
+function hashList(){let h=5381;const t=JSON.stringify([head,rows]);for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(36)}
+function pruneDone(){
+  let keys=store.get('doneKeys',null);
+  if(!Array.isArray(keys)){keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('etq_done_'))keys.push(k.slice(4))}}
+  keys=['done_'+fileKey,...keys.filter(k=>k!=='done_'+fileKey)];
+  keys.slice(15).forEach(k=>{try{localStorage.removeItem('etq_'+k)}catch(e){}});
+  store.set('doneKeys',keys.slice(0,15));
+}
 function build(){
   const ix=k=>map[k]?head.indexOf(map[k]):-1;
   const g=(r,k)=>{const i=ix(k);return i<0?'':String(r[i]??'').trim()};
@@ -283,12 +291,15 @@ function build(){
   done=new Set(store.get('done_'+fileKey,[]));si=0;cur=sheets[0]?.items[0]?.u||null;render();
   if(over.length)toast(over.length+' peça(s) maiores que a placa ficaram de fora');
 }
-function load(name,table){
+function load(name,table,example=false){
   head=(table[0]||[]).map(h=>String(h).trim());rows=table.slice(1);
-  fileKey=name;$('#proj').value=name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+  isExample=example;
+  fileKey=example?'exemplo':name+'#'+hashList();
+  $('#proj').value=name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
   guess();store.set('map',map);
+  if(!example){pruneDone();store.set('lastList',{name,head,rows,proj:$('#proj').value})}
   if(!map.comp||!map.larg){openMap();return}
-  build();toast(units.length+' peças em '+sheets.length+' placas');
+  build();toast(example?'Dados de exemplo: abre a tua lista para imprimir':units.length+' peças em '+sheets.length+' placas');
 }
 
 function planSvg(s){
@@ -317,6 +328,7 @@ function render(){
   $('#pgT').textContent=`${d} de ${t} etiquetas · ${sheets.length} placas${over.length?' · '+over.length+' fora (maiores que a placa)':''}`;
   $('#pgM').style.width=(t?d/t*100:0)+'%';
   $('#prev').disabled=si<=0;$('#next').disabled=si>=sheets.length-1;
+  if(!isExample&&units.length)store.set('lastPos',{si,uid:cur?cur.uid:null});
   preview();
 }
 function edgeSvg(p,s){
@@ -341,7 +353,7 @@ function preview(){
   if(!cur){$('#pv').innerHTML='';$('#pvInfo').textContent='Toca numa peça do plano para imprimir a etiqueta';return}
   $('#pv').innerHTML=labelHtml(cur);
   $('#bRe').textContent=done.has(cur.uid)?'Reimprimir esta peça':'Imprimir esta peça';
-  $('#pvInfo').textContent=`${cur.ref} (${cur.k}/${cur.n}) · ${done.has(cur.uid)?'já etiquetada':'por etiquetar'} · etiqueta ${cfg.w} × ${cfg.h} mm`;
+  $('#pvInfo').textContent=(isExample?'EXEMPLO (não imprime) · ':'')+`${cur.ref} (${cur.k}/${cur.n}) · ${done.has(cur.uid)?'já etiquetada':'por etiquetar'} · etiqueta ${cfg.w} × ${cfg.h} mm`;
 }
 
 const zt=s=>String(s??'').replace(/[\^~\\]/g,' ');
@@ -349,16 +361,17 @@ function zplFor(u){
   const d=cfg.dpi/25.4,D=v=>Math.round(v*d),W=cfg.w,H=cfg.h,m=2,tw=W-2*m;
   const box=Math.min(W,H)*.32,bx=W-m-box,by=H-m-box;
   const f=(x,y,hm,txt,w=tw,lines=1,al='L')=>`^FO${D(x)},${D(y)}^A0N,${D(hm)},${D(hm*.9)}^FB${D(w)},${lines},0,${al}^FD${zt(txt)}^FS`;
+  const k=Math.min(1,Math.max(.55,(H-2*m)/46)); // escala vertical: 1 nas etiquetas de 50 mm, encolhe nas mais baixas
   let z=`^XA^CI28^PW${D(W)}^LL${D(H)}^LH0,0`,y=m;
-  z+=f(m,y,2.8,u.cliente||$('#proj').value,tw*.62)+f(m,y,2.8,(u.sheet?'Placa '+u.sheet+'  ':'')+u.k+'/'+u.n,tw,1,'R');y+=3.6;
-  z+=f(m,y,5,u.ref);y+=5.6;
-  z+=f(m,y,3,[u.desig,u.modulo].filter(Boolean).join(' - '));y+=3.6;
-  z+=f(m,y,3,u.material+(u.esp?' - '+u.esp+' mm':'')+(u.veio?' - VEIO':''));y+=3.6;
-  if(edgeTxt(u)){z+=f(m,y,3,'Orla: '+edgeTxt(u));y+=3.6}
-  const lw=bx-m-2,yd=Math.max(y+.5,by-1);
-  z+=f(m,yd,7.5,`${u.comp} x ${u.larg}`,lw);let yb=yd+8.5;
-  if(u.obs){z+=f(m,yb,2.6,u.obs,lw,2);yb+=5.8}
-  if(cfg.bar&&yb+8<=H-m)z+=`^FO${D(m)},${D(H-m-8)}^BY2^BCN,${D(8)},N,N,N^FD${zt(u.ref)}^FS`;
+  z+=f(m,y,2.8*k,u.cliente||$('#proj').value,tw*.62)+f(m+tw*.62,y,2.8*k,(u.sheet?'Placa '+u.sheet+'  ':'')+u.k+'/'+u.n,tw*.38,1,'R');y+=3.6*k;
+  z+=f(m,y,5*k,u.ref);y+=5.6*k;
+  z+=f(m,y,3*k,[u.desig,u.modulo].filter(Boolean).join(' - '));y+=3.6*k;
+  z+=f(m,y,3*k,u.material+(u.esp?' - '+u.esp+' mm':'')+(u.veio?' - VEIO':''));y+=3.6*k;
+  if(edgeTxt(u)){z+=f(m,y,3*k,'Orla: '+edgeTxt(u));y+=3.6*k}
+  const lw=bx-m-2,yd=Math.min(Math.max(y+.5,by-1),H-m-8.5*k);
+  z+=f(m,yd,7.5*k,`${u.comp} x ${u.larg}`,lw);let yb=yd+8.5*k;
+  if(u.obs&&yb+5.8*k<=H-m){z+=f(m,yb,2.6*k,u.obs,lw,2);yb+=5.8*k}
+  if(cfg.bar&&yb+8*k<=H-m)z+=`^FO${D(m)},${D(H-m-8*k)}^BY2^BCN,${D(8*k)},N,N,N^FD${zt(u.ref)}^FS`;
   const a=Math.max(.35,Math.min(1,u.larg/u.comp)),rw=box*.9,rh=rw*a,rx=bx+(box-rw)/2,ry=by+(box-rh)/2,t=Math.max(3,D(box*.07));
   z+=`^FO${D(rx)},${D(ry)}^GB${D(rw)},${D(rh)},1^FS`;
   if(u.oc1)z+=`^FO${D(rx)},${D(ry)}^GB${D(rw)},${t},${t}^FS`;
@@ -368,6 +381,12 @@ function zplFor(u){
   return z+'^XZ\n';
 }
 async function doPrint(us,mark=true){
+  if(isExample&&mark){toast('Isto são dados de exemplo: abre a tua lista para imprimir');return}
+  if(printing){toast('Impressão em curso, espera um momento');return}
+  printing=true;
+  try{await doPrintInner(us,mark)}finally{printing=false}
+}
+async function doPrintInner(us,mark=true){
   if(!us.length){toast('Nada para imprimir');return}
   if(cfg.mode==='sys'){
     $('#pagesize').textContent=`@page{size:${cfg.w}mm ${cfg.h}mm;margin:0}`;
@@ -409,7 +428,7 @@ $('#dMap').addEventListener('close',()=>{
 });
 async function openCfg(){if(srv){try{const ps=await (await fetch('/printers')).json();$('#cPrn').innerHTML='<option value="">—</option>'+ps.map(n=>`<option${n===cfg.printer?' selected':''}>${esc(n)}</option>`).join('')}catch(e){}}usbUi();const v={cMode:cfg.mode,cIp:cfg.ip,cDpi:cfg.dpi,cW:cfg.w,cH:cfg.h,cSW:cfg.sw,cSH:cfg.sh,cTrim:cfg.trim,cKerf:cfg.kerf};for(const k in v)$('#'+k).value=v[k];$('#cBar').checked=cfg.bar;$('#dCfg').showModal()}
 function readCfg(){const n=(id,d)=>+$('#'+id).value||d;const old=[cfg.sw,cfg.sh,cfg.trim,cfg.kerf].join();
-  cfg={mode:$('#cMode').value,printer:$('#cPrn').value,ip:$('#cIp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*/,''),dpi:+$('#cDpi').value,w:n('cW',100),h:n('cH',62),bar:$('#cBar').checked,sw:n('cSW',2850),sh:n('cSH',2100),trim:+$('#cTrim').value||0,kerf:+$('#cKerf').value||0};
+  cfg={mode:$('#cMode').value,printer:$('#cPrn').value,ip:$('#cIp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*/,''),dpi:+$('#cDpi').value,w:n('cW',100),h:n('cH',50),bar:$('#cBar').checked,sw:n('cSW',2850),sh:n('cSH',2100),trim:+$('#cTrim').value||0,kerf:+$('#cKerf').value||0};
   store.set('cfg',cfg);return old!==[cfg.sw,cfg.sh,cfg.trim,cfg.kerf].join()}
 $('#dCfg').addEventListener('close',()=>{if($('#dCfg').returnValue==='ok'){const ch=readCfg();usbUi();saveSrv();if(ch&&units.length){optimize();si=0}render()}});
 function saveSrv(){if(srv)return fetch('/config',{method:'POST',body:JSON.stringify({printer:cfg.printer,ip:cfg.ip})}).catch(()=>{})}
@@ -496,7 +515,7 @@ $('#bRe').addEventListener('click',()=>cur&&doPrint([cur]));
 $('#bUndo').addEventListener('click',()=>{if(cur&&done.has(cur.uid)){done.delete(cur.uid);store.set('done_'+fileKey,[...done]);render();toast(cur.ref+' desmarcada')}else toast('Seleciona uma peça já etiquetada')});
 $('#bMap').addEventListener('click',()=>head.length?openMap():toast('Abre primeiro uma lista'));
 $('#bCfg').addEventListener('click',openCfg);
-$('#proj').addEventListener('input',preview);
+$('#proj').addEventListener('input',()=>{preview();if(!isExample){const l=store.get('lastList',null);if(l){l.proj=$('#proj').value;store.set('lastList',l)}}});
 window.addEventListener('afterprint',()=>{$('#print').innerHTML=''});
 
 if(location.protocol.startsWith('http'))fetch('/ping').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok){srv=true;$('#bLst').hidden=false;fetch('/config').then(r=>r.json()).then(c=>{if(c.printer&&!cfg.printer){cfg.printer=c.printer;store.set('cfg',cfg)}}).catch(()=>{})}}).catch(()=>{});
@@ -517,7 +536,13 @@ async function openShared(){
     await readBuf(decodeURIComponent(r.headers.get('x-name')||'lista.csv'),await r.arrayBuffer());await c.delete(k);return true}
   catch(e){toast('Não consegui abrir a lista partilhada');return false}
 }
-load('Exemplo_Cozinha_Roupeiro.csv',parseCSV(SAMPLE));$('#proj').value='Exemplo (dados inventados)';preview();
+const last=store.get('lastList',null);
+if(last&&Array.isArray(last.head)&&Array.isArray(last.rows)&&last.rows.length){
+  const pos=store.get('lastPos',null);
+  load(last.name||'lista.csv',[last.head,...last.rows]);
+  if(last.proj)$('#proj').value=last.proj;
+  if(pos&&units.length){si=Math.min(Math.max(0,pos.si||0),sheets.length-1);const u=units.find(x=>x.uid===pos.uid);if(u)cur=u;render()}
+}else{load('Exemplo_Cozinha_Roupeiro.csv',parseCSV(SAMPLE),true);$('#proj').value='Exemplo (dados inventados)';preview()}
 openShared();
 }
 </script>
